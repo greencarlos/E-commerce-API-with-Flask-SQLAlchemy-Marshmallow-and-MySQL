@@ -82,38 +82,110 @@ def create_user(id):
 
 @app.route('/users/<int:id>', method=['PUT'])
 def update_user(id):
+    user = db.session.get(User, id)
+
+    if not user:
+        return jsonify({"message" : "Invalid user id"}), 400
+
+    try:
+        user_data = user_schema.load(request.json)
+    except Validation as e:
+        return jsonify(e.messages), 400
+
+    user.name = user_data['name']
+    user.email = user_data['email']
+
+    db.session.commit()
+    return user_schema.jsonify(user), 200
 
 
 @app.route('/users/<int:id>', method=['DELETE'])
 def delete_user(id):
+    user = db.session.get(User, id)
+
+    if not user:
+        return jsonify({"message" : "Invalid user id"}), 400
+
+    db.session.delete(user)
+    db.session.commit()
+    return jsonify({"message": f"succesfully deleted user {id}"}), 200
 
 
 # --- --- --- Product Endpoints --- --- ---
 
 @app.route('/products', method=['GET'])
-def retrieve_products(id):
+def retrieve_products():
+    query = select(Product)
+    products  = db.session.execute(query).scalars().all()
+
+    return products_schema.jsonify(products), 200 
 
 
 @app.route('/products/<int:id>', method=['GET'])
 def retrieve_products_by_id(id):
+    product = db.session.get(Product, id)
+    return product_schem.jsonify(user), 200
 
 
 @app.route('/products', method=['POST'])
 def create_new_product(id):
+    try:
+        product_data = product_schema.load(request.json)
+    except Validation as e:
+        return jsonify(e.messages), 400
+
+    new_product = Product(product_name = product_data['product_name'], price = product_data['price'])
+    db.session.add(new_product)
+    db.session.commit()
+
+    return product_schema.jsonify(new_product), 201
 
 
 @app.route('/products/<int:id>', method=['PUT'])
 def update_product_by_id(id):
+    product = db.session.get(Product, id)
+
+    if not product:
+        return jsonify({"message":"Invalid product id"}), 400
+
+    try:
+        product_data = product_schema.load(request.json)
+    except ValidationError as e:
+        return jsonify(e.messages), 400
+
+    product.product_name = user_data['product_name']
+    product.price = user_data['price']
+
+    db.session.commit()
+    return user_schema.jsonify(product), 200
 
 
 @app.route('/products/<int:id>', method=['DELETE'])
 def delete_a_product_by(id):
+    product = db.session.get(Product, id)
+
+    if not product:
+        return jsonify({"message": "Invalid user id"}), 400
+
+    db.session.delete(product)
+    db.session.commit()
+    return jsonify({"message": f"succesfully deleted user {id}"}), 200
 
 
 # --- --- --- Order Endpoints --- --- ---
 
 @app.route('/:orders', method=['POST'])
 def create_new_order(id):
+    try:
+        order_data = order_schema.load(request.json)
+    except ValidationError as e:
+        return jsonify(e.messages), 400
+
+    new_order = Order(order_date = order_data['order_date'])
+    db.session.add(new_order)
+    db.session.commit()
+
+    return order_schema.jsonify(new_order), 201
 
 
 @app.route('/orders/<int:order_id>/add_product/<int:product_id>', method=['PUT'])
