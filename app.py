@@ -1,6 +1,7 @@
 from flask import Flask, request, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from flask_marhmallow import Marshmallow
+from sqlalchemy import Date, DateTime 
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 import os
 
@@ -176,12 +177,17 @@ def delete_a_product_by(id):
 
 @app.route('/:orders', method=['POST'])
 def create_new_order(id):
+    user = db.sesion.get(User, id)
+    date = mapped_column(DateTime) 
+
     try:
         order_data = order_schema.load(request.json)
     except ValidationError as e:
         return jsonify(e.messages), 400
 
-    new_order = Order(order_date = order_data['order_date'])
+    print(f'create new order function {order_data}')
+
+    new_order = Order(order_date = order_data['order_date'], user_id = order_data['user_id'])
     db.session.add(new_order)
     db.session.commit()
 
@@ -190,15 +196,43 @@ def create_new_order(id):
 
 @app.route('/orders/<int:order_id>/add_product/<int:product_id>', method=['PUT'])
 def add_a_product_to_an_order(id):
+    order = db.session.get(Order, id)
+
+    if order:
+        return jsonify({"message":"order already exists"}), 400
+
+    try:
+        order_data = order_schema.load(request.json)
+    except ValidationError as e:
+        return jsonify(e.messages), 400
+
+    order.order_date = user_data['order_date']
+    order.user_id = user_data['user_id']
+
+    db.session.commit()
+
+    return user_schema.jsonify(user), 200
 
 
 @app.route('/orders/<int:order_id>/remove_product/<int:product_id>', method=['DELETE'])
 def remove_a_product_from_an_order(id):
+    order = db.session.get(Order, id)
+
+    if not order:
+        return jsonify({"message": "Invalid order id"}), 400
+
+    db.session.delete(order)
+    db.session.commit()
+    return jsonify({"message": f"successfully deleted user {id}"}), 200
 
 
 @app.route('/orders/<int:user_id>', method=['GET'])
 def get_all_orders_for_a_user(id):
+    user = db.session.get(User, id)
+    return user_schema.jsonify(user), 200
 
 
 @app.route('/orders/<int:order_id>', method=['GET'])
 def get_all_products_from_an_order(id):
+    order = db.session.get(Order, id)
+    return user_schema.jsonify(order), 200
